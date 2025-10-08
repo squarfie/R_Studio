@@ -1,0 +1,152 @@
+---
+title: "MIC creeps report"
+output:
+  word_document:
+    reference_docx: null
+date: "2025-10-06"
+params:
+  doc_title: MIC Creeps Report
+---
+
+```{r setup, include=FALSE}
+library(reticulate)
+use_virtualenv("C:/Users/maricelalea/Documents/.virtualenvs/r-reticulate", required = TRUE)
+```
+
+```{python creep, echo=FALSE, results='asis'}
+import pandas as pd
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Alignment, Font
+
+# Load the Excel file 
+mic_data = pd.read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+mic_data["SPEC_DATE"] = pd.to_datetime(mic_data["SPEC_DATE"], errors="coerce")
+mic_data["year_only"] = mic_data["SPEC_DATE"].dt.year
+
+# Helper functions to create pivots 
+def create_pivot(df, antibiotic_col, count_col):
+    grouped = (
+        df.groupby(["year_only", antibiotic_col])
+        .size()
+        .reset_index(name=count_col)
+    )
+    pivot = grouped.pivot_table(
+        index="year_only",
+        columns=antibiotic_col,
+        values=count_col,
+        fill_value=0
+    ).astype(int)
+    pivot.index.name = None
+    return pivot
+
+def pivot_by_demogs(df, demog_cols, count_col="COUNT_GEN"):
+    grouped = df.groupby(["year_only", demog_cols]).size().reset_index(name=count_col)
+    pivot = grouped.pivot_table(
+        index="year_only",
+        columns=demog_cols,
+        values=count_col,
+        fill_value=0
+    ).astype(int)
+    pivot.index.name = None
+    return pivot
+
+# Create pivot tables
+pivot_CRO = create_pivot(mic_data, "CRO_NM", "COUNT_CRO")
+pivot_CFM = create_pivot(mic_data, "CFM_NM", "COUNT_CFM")
+pivot_AZM = create_pivot(mic_data, "AZM_NM", "COUNT_AZM")
+pivot_SEX = pivot_by_demogs(mic_data, "SEX", "COUNT_GEN")
+
+# Create summary stats
+def create_mic_summary(df, antibiotic_col):
+    summary = df.groupby("year_only")[antibiotic_col].value_counts().unstack(fill_value=0)
+    summary_df = pd.DataFrame({
+        'Year': summary.index,
+        'Total_Samples': summary.sum(axis=1).values,
+        'Unique_MIC_Values': (summary > 0).sum(axis=1).values
+    })
+    for col in summary.columns:
+        summary_df[f'MIC_{col}_Count'] = summary[col].values
+        summary_df[f'MIC_{col}_Percent'] = (summary[col] / summary.sum(axis=1) * 100).round(2).values
+    return summary_df
+
+mic_creep_CRO = create_mic_summary(mic_data, "CRO_NM")
+mic_creep_CFM = create_mic_summary(mic_data, "CFM_NM")
+mic_creep_AZM = create_mic_summary(mic_data, "AZM_NM")
+
+# Save to Excel (same as before)
+output_path = "D:/R PROJECTS/mic_creep_python_all.xlsx"
+with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
+    pivot_CRO.to_excel(writer, sheet_name="CRO_MIC")
+    pivot_CFM.to_excel(writer, sheet_name="CFM_MIC")
+    pivot_AZM.to_excel(writer, sheet_name="AZM_MIC")
+    pivot_SEX.to_excel(writer, sheet_name="DEMOGS")
+
+wb = load_workbook(output_path)
+for sheet_name, title in {
+    "CRO_MIC": "Ceftriaxone MIC",
+    "CFM_MIC": "Cefuroxime MIC",
+    "AZM_MIC": "Azithromycin MIC",
+    "DEMOGS": "Demographics Summary"
+}.items():
+    ws = wb[sheet_name]
+    max_col = ws.max_column
+    ws.insert_rows(1)
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=max_col)
+    title_cell = ws.cell(row=1, column=1)
+    title_cell.value = title
+    title_cell.font = Font(size=14, bold=True)
+    title_cell.alignment = Alignment(horizontal="center", vertical="center")
+wb.save(output_path)
+
+excel_path = "D:/R PROJECTS/mic_creep_summary.xlsx"
+with pd.ExcelWriter(excel_path, engine="openpyxl") as writer:
+    mic_creep_CRO.to_excel(writer, sheet_name="CRO", index=False)
+    mic_creep_CFM.to_excel(writer, sheet_name="CFM", index=False)
+    mic_creep_AZM.to_excel(writer, sheet_name="AZM", index=False)
+```
+
+# *Neisseria gonorrhoeae*
+
+Yearly MIC distribution
+
+## Ceftriaxone (CRO) MIC Pivot
+
+```{python, echo=FALSE}
+print(pivot_CRO.to_markdown())
+```
+
+## Cefuroxime (CFM) MIC Pivot
+
+```{python, echo=FALSE}
+print(pivot_CFM.to_markdown())
+```
+
+## Azithromycin (AZM) MIC Pivot
+
+```{python, echo=FALSE}
+print(pivot_AZM.to_markdown())
+```
+
+## Ceftriaxone MIC Summary
+
+```{python, echo=FALSE}
+print(mic_creep_CRO.to_markdown(index=False))
+```
+
+## Cefuroxime MIC Summary
+
+```{python, echo=FALSE}
+print(mic_creep_CFM.to_markdown(index=False))
+```
+
+## Azithromycin MIC Summary
+
+```{python, echo=FALSE}
+print(mic_creep_AZM.to_markdown(index=False))
+```
+
+## Distribution by SEX
+
+```{python, echo=FALSE}
+print(pivot_SEX.to_markdown())
+```

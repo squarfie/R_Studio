@@ -1,0 +1,3 @@
+"0","library(reticulate)"
+"0","library(knitr)"
+"0","use_virtualenv(""C:/Users/maricelalea/Documents/.virtualenvs/r-reticulate"", required = TRUE)"

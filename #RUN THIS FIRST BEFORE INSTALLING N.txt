@@ -1,0 +1,9 @@
+#RUN THIS FIRST BEFORE INSTALLING NEW LIBRARY
+
+library(reticulate)
+
+# Activate the correct virtualenv
+use_virtualenv("C:/Users/maricelalea/Documents/.virtualenvs/r-reticulate", required = TRUE)
+
+# Install python-docx inside this virtualenv
+py_install("python-docx", envname = "C:/Users/maricelalea/Documents/.virtualenvs/r-reticulate")

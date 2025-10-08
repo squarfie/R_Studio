@@ -1,0 +1,256 @@
+install.packages("readxl")
+install.packages("dplyr")
+install.packages("ggplot2")
+library("readxl")
+library("dplyr")
+library("ggplot2")
+mic_data <- read_excel("ngo_list21_25.xlsx")
+getwd()
+install.packages("readxl")
+install.packages("readxl")
+mic_data <- read_excel("ngo_list_2021_2025.xlsx")
+mic_data <- read_excel("C:/Users/maricelalea/Downloads/ngo_list21_25.xlsx")
+mic_data <- read_excel("D:/R PROJECTS/ngo_list_2021-2025.xlsx")
+head(mic_data)
+colnames()
+colnames(mic_data)
+# Example for CRO
+mic_creep_CRO <- mic_data %>%
+group_by(SPEC_DATE, CRO_NM) %>%
+summarise(COUNT_CRO = n()) %>%
+arrange(SPEC_DATE)
+# 4. View your MIC creep summary
+print(mic_creep_CRO)
+# 5. (Optional) Save as Excel file
+library(writexl)
+install.packages("writexl")
+library("writexl")
+# 4. View your MIC creep summary
+print(mic_creep_CRO)
+# 5. (Optional) Save as Excel file
+library(writexl)
+write_xlsx(mic_creep_CRO, "D:/R PROJECTS/mic_creep_CRO.xlsx")
+year_only <- format(SPEC_DATE, "%Y")
+mic_data <- mic_data %>%
+mutate(year_only = format(SPEC_DATE, "%Y"))
+year_only <- format(SPEC_DATE, "%Y")
+mic_creep_CRO <- mic_data %>%
+group_by(year_only, CRO_NM) %>%
+summarise(COUNT_CRO = n()) %>%
+arrange(year_only)
+# 4. View your MIC creep summary
+print(mic_creep_CRO)
+# 5. (Optional) Save as Excel file
+library(writexl)
+write_xlsx(mic_creep_CRO, "D:/R PROJECTS/mic_creep_CRO.xlsx")
+cro_group <- mic_data %% distinct(CRO_NM)
+year_only <- format(SPEC_DATE, "%Y")
+cro_group <- mic_data %>%
+distinct(CRO_NM) %>%
+pull(CRO_NM)
+print(cro_group)
+mic_data <- read_excel("D:/R PROJECTS/ngo_list_2021-2025.xlsx")
+mic_data <- read_excel("D:/R PROJECTS/ngo_list_21-25.xlsx")
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21-25.xlsx")
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21-25.xlsx")
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+mic_data <- mic_data %>%
+mutate(year_only = format(SPEC_DATE, "%Y"))
+cro_group <- mic_data %>%
+distinct(CRO_NM) %>%
+pull(CRO_NM)
+pull(CRO_NM)
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+mic_data <- mic_data %>%
+mutate(year_only = format(as.Date(SPEC_DATE), "%Y"))
+cro_group <- mic_data %>%
+distinct(CRO_NM) %>%
+pull(CRO_NM)
+print(cro_group)
+mic_creep_CRO <- mic_data %>%
+group_by(year_only, CRO_NM) %>%
+summarise(COUNT_CRO = n(), .groups = "drop") %>%
+arrange(year_only)
+print(mic_creep_CRO)
+write_xlsx(mic_creep_CRO, "D:/R PROJECTS/mic_creep_CRO.xlsx")
+write_xlsx(mic_creep_CRO, "D:/R PROJECTS/mic_creep_CRO.xlsx")
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+# 2. Extract year
+mic_data <- mic_data %>%
+mutate(year_only = format(as.Date(SPEC_DATE), "%Y"))
+# 3. Clean the MIC column (remove operands like <, <=)
+mic_data <- mic_data %>%
+mutate(CRO_NM_clean = gsub("<=|<|>|≥|>", "", CRO_NM))  # remove comparison symbols
+# 4. Create pivot table (like Excel)
+mic_summary <- mic_data %>%
+group_by(year_only, CRO_NM_clean) %>%
+summarise(count = n(), .groups = "drop") %>%
+pivot_wider(names_from = CRO_NM_clean, values_from = count, values_fill = 0)
+install.packages("tidyr")
+library("tidyr")
+# 1. Read your Excel file
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+# 2. Extract year
+mic_data <- mic_data %>%
+mutate(year_only = format(as.Date(SPEC_DATE), "%Y"))
+# 3. Clean the MIC column (remove operands like <, <=)
+mic_data <- mic_data %>%
+mutate(CRO_NM_clean = gsub("<=|<|>|≥|>", "", CRO_NM))  # remove comparison symbols
+# 4. Create pivot table (like Excel)
+mic_summary <- mic_data %>%
+group_by(year_only, CRO_NM_clean) %>%
+summarise(count = n(), .groups = "drop") %>%
+pivot_wider(names_from = CRO_NM_clean, values_from = count, values_fill = 0)
+# 5. View result
+print(mic_summary)
+# 6. Save as Excel file
+write_xlsx(mic_summary, "D:/R PROJECTS/mic_creep_clean.xlsx")
+# 5. View the result
+print(mic_creep_CRO)
+# 6. Save to Excel
+write_xlsx(mic_creep_CRO, "D:/R PROJECTS/mic_creep_CRO.xlsx")
+mic_summary_res <- mic_summary
+print(mic_summary_res)
+duplicate <- unique(names(mic_summary_res))
+print(duplicate)
+duplicates <- names(mic_summary_res)[duplicated(names(mic_summary_res))]
+print(duplicates)
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+mic_data <- mic_data %>%
+mutate(year_only = format(as.Date(SPEC_DATE), "%Y"))
+mic_summary <- mic_data %>%
+group_by(year_only, CRO_NM_clean) %>%
+summarise(count = n(), .groups = "drop") %>%
+pivot_wider(names_from = CRO_NM_clean, values_from = count, values_fill = 0)
+write_xlsx(mic_summary, "D:/R PROJECTS/mic_creep_clean.xlsx")
+mic_summary <- mic_data %>%
+group_by(year_only, CRO_NM) %>%
+summarise(count = n(), .groups = "drop") %>%
+pivot_wider(names_from = CRO_NM_clean, values_from = count, values_fill = 0)
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+mic_data <- mic_data %>%
+mutate(year_only = format(as.Date(SPEC_DATE), "%Y"))
+mic_summary_res <- mic_summary %>%
+group_by(CRO_NM_clean)
+mic_summary <- mic_data %>%
+group_by(year_only, CRO_NM_clean) %>%
+summarise(count = n(), .groups = "drop") %>%
+pivot_wider(names_from = CRO_NM_clean, values_from = count, values_fill = 0)
+mic_data <- mic_data %>%
+mutate(CRO_NM_clean = gsub("<=|<|>|≥|>", "", CRO_NM))  # remove comparison symbols
+mic_summary <- mic_data %>%
+group_by(year_only, CRO_NM_clean) %>%
+summarise(count = n(), .groups = "drop") %>%
+pivot_wider(names_from = CRO_NM_clean, values_from = count, values_fill = 0)
+mic_summary_res <- mic_summary %>%
+group_by(CRO_NM_clean)
+mic_summary_res <- mic_summary %>%
+group_by(CRO_NM_clean)
+mic_data <- mic_data %>%
+mutate(CRO_NM_clean = gsub("<=|<|>|≥|>", "", CRO_NM))  # remove comparison symbols
+mic_summary_res <- mic_data %>%
+group_by(CRO_NM_clean)
+print(mic_summary_res)
+mic_summary <- mic_data %>%
+group_by(year_only, CRO_NM_clean) %>%
+summarise(count = n(), .groups = "drop") %>%
+pivot_wider(names_from = CRO_NM_clean, values_from = count, values_fill = 0)
+print(mic_summary)
+install.packages("AMR")
+library("AMR")
+library("cleaner")
+mic_data <- read_excel("D:/R PROJECTS/ngo_list21_25.xlsx")
+install.packages("readxl")
+install.packages("dplyr")
+mic_data <- mic_data %>%
+mutate(across(all_of(antibiotic_cols),
+~ as.rsi(x = .,
+mo = ORGANISM,
+ab = ab_from_text(cur_column()),
+guideline = "CLSI"),
+.names = "{.col}_RIS"))
+antibiotic_col <- c("AMK_ND30", "AMC_ND20", "AMP_ND10", "SAM_ND10", "ATM_ND30", "AZM_ND15", "CEC_ND30", "MAN_ND30", "CZO_ND30", "FEP_ND30", "CFM_ND5", "CFP_ND75", "CTX_ND30", "FOX_ND30", "CAZ_ND30", "CRO_ND30", "CXM_ND30", "CEP_ND30", "CHL_ND30", "CIP_ND5", "CLR_ND15", "CLI_ND2", "SXT_ND1_2", "ERY_ND15", "GEN_ND10", "IPM_ND10", "KAN_ND30", "LNZ_ND30", "LVX_ND5", "NAL_ND30", "NET_ND30", "NIT_ND300", "NOR_ND10", "OFX_ND5", "OXA_ND1", "PEN_ND10", "PIP_ND100", "RIF_ND5", "SPT_ND100", "STR_ND10", "TCY_ND30", "TIC_ND75", "TCC_ND75", "TOB_ND10", "VAN_ND30", "CXA_ND30", "MEM_ND10", "TZP_ND100", "GEH_ND120", "STH_ND300", "AMK_NM", "AMC_NM", "AMP_NM", "SAM_NM", "ATM_NM", "AZM_NM", "CEC_NM", "MAN_NM", "CZO_NM", "FEP_NM", "CFM_NM", "CFP_NM", "CTX_NM", "FOX_NM", "CAZ_NM", "CRO_NM", "CXM_NM", "CEP_NM", "CHL_NM", "CIP_NM", "CLR_NM", "CLI_NM", "SXT_NM", "ERY_NM", "GEN_NM", "IPM_NM", "KAN_NM", "LVX_NM", "LNZ_NM", "NAL_NM", "NET_NM", "NIT_NM", "NOR_NM", "OFX_NM", "OXA_NM", "PEN_NM", "PIP_NM", "RIF_NM", "SPT_NM", "STR_NM", "TCY_NM", "TIC_NM", "TCC_NM", "TOB_NM", "VAN_NM", "CXA_NM", "MEM_NM", "TZP_NM", "GEH_NM", "STH_NM")
+mic_data <- mic_data %>%
+mutate(across(all_of(antibiotic_col),
+~ as.rsi(x = .,
+mo = ORGANISM,
+ab = ab_from_text(cur_column()),
+guideline = "CLSI"),
+.names = "{.col}_RIS"))
+install.packages("readxl")
+install.packages("dplyr")
+install.packages("ggplot2")
+install.packages("writexl")
+install.packages("tidyr")
+install.packages("AMR")
+library("readxl")
+library("dplyr")
+library("ggplot2")
+library("writexl")
+library("tidyr")
+library("AMR")
+library("cleaner")
+reticulate::repl_python()
+install.packages("reticulate")
+import pandas as pd
+install.packages(c("reticulate", "dplyr", "readxl", "AMR"))
+library(reticulate)
+library(dplyr)
+library(readxl)
+library(AMR)
+reticulate::repl_python()
+import pandas as pd
+import pandas as pd
+reticulate::repl_python()
+reticulate::py_install(pandas)
+reticulate::py_install("pandas")
+reticulate::py_install("numpy")
+py_require(c("numpy"))
+import pandas as pd
+reticulate::repl_python()
+install.packages("chattr")
+py_require(c("pandas", "numpy", "openpyxl"))
+reticulate::py_install(c("pandas", "numpy", "openpyxl"))
+py_require(c("pandas", "numpy", "openpyxl"))
+library(reticulate)
+py_config()
+unlink("NGO_report_cache", recursive = TRUE)
+View(mic_creep_CRO)
+View(mic_data)
+View(mic_summary_res)
+View(mic_creep_CRO)
+install.packages(c("reticulate", "dplyr", "readxl", "AMR"))
+install.packages(c("reticulate", "dplyr", "readxl", "AMR"))
+if (!reticulate::py_module_available("pandas")) {
+reticulate::py_install("pandas")
+}
+if (!reticulate::py_module_available("numpy")) {
+reticulate::py_install("numpy")
+}
+py_require("pandas")
+py_run_string("import sys; print('Python initialized:', sys.version)")
+install.packages(c("reticulate", "dplyr", "readxl", "AMR"))
+py_require("pandas")
+library(reticulate)
+repl_python()
+library(reticulate)
+use_python("C:/Python311/python.exe", required = TRUE)
+py_config()
+virtualenv_install(
+envname = NULL,  # NULL = default ephemeral environment
+packages = c("pandas", "numpy", "openpyxl"),
+ignore_installed = TRUE
+)
+py_config()
+virtualenv_install(
+envname = "C:/Users/maricelalea/Documents/.virtualenvs/r-reticulate",
+packages = c("pandas", "numpy", "openpyxl"),
+ignore_installed = TRUE
+)
+library(reticulate)
+virtualenv_list()   # shows all virtual environments
+virtualenv_install(
+envname = "C:/Users/maricelalea/Documents/.virtualenvs/r-reticulate",
+packages = c("pandas", "numpy", "openpyxl"),
+ignore_installed = TRUE
+)
