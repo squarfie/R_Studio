@@ -20,25 +20,61 @@ use_virtualenv("C:/Users/maricelalea/Documents/.virtualenvs/r-reticulate", requi
 ```{python creep, echo=FALSE}
 
 import pandas as pd
-from openpyxl import Workbook, load_workbook
+from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font
-from IPython.display import HTML
-
-
 from docx import Document
-from docx.shared import Inches, Pt
 from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
-# from docxtpl import DocxTemplate
+
+############# load data and prepare data
+mic_data = pd.read_excel("D:/R PROJECTS/cleaned_ngo.xlsx")
+
+# Function to extract year safely from ACCESSION_NO
+def extract_year(acc_no):
+    if acc_no and isinstance(acc_no, str) and acc_no[:2].isdigit():
+        return 2000 + int(acc_no[:2])
+    return None
+
+# Extract year from accession number
+mic_data['year_only'] = mic_data['ACCESSION_NO'].apply(extract_year)
+
+# Convert SPEC_DATE to datetime, invalid dates become NaT
+mic_data['SPEC_DATE'] = pd.to_datetime(mic_data['SPEC_DATE'], errors='coerce')
+
+# If SPEC_DATE exists, use its year; otherwise, keep the year from ACCESSION_NO
+mic_data['year_only'] = mic_data['SPEC_DATE'].dt.year.combine_first(mic_data['year_only'])
+
+mic_data = mic_data[mic_data['year_only']].astype(int)
+
+# Remove rows where year_only is still missing
+mic_data = mic_data[mic_data['year_only'].notna()]
+
+# assign January 1 of that year
+mic_data['date'] = pd.to_datetime(mic_data['year_only'].astype(int).astype(str) + '-01-01')
+
+# Convert to numeric first then replace
+mic_data['CRO_NM'] = pd.to_numeric(mic_data['CRO_NM'], errors='coerce')
+mic_data['CRO_NM'] = mic_data['CRO_NM'].replace(0.96, 0.125)
+
+    
+################# cut off values 
+cutoff_values = {
+    "CRO_NM": "≥0.25 µg/mL (Resistant)",
+    "CFM_NM": "≥1.0 µg/mL (Resistant)",
+    "AZM_NM": "≥1.0 µg/mL (Resistant)"
+}
+
+cutoffs = {"CRO_NM": 0.25, "CFM_NM": 1.0, "AZM_NM": 1.0}
 
 
 
-
-#### Load the Excel file 
-mic_data = pd.read_excel("D:/R PROJECTS/Cleaned_ngo.xlsx")
-mic_data["SPEC_DATE"] = pd.to_datetime(mic_data["SPEC_DATE"], errors="coerce")
-mic_data["year_only"] = mic_data["SPEC_DATE"].dt.year
-
-
+############# clean ris columns
+# ris_cols = [col for col in mic_data.columns if col.endswith("_RIS")]
+# 
+# for col in ris_cols:
+#   if col:
+#     mic_data[col] = mic_data[col].astype(str).str.upper().str.strip()
+#   else:
+#     continue
 ############# HTML formatting table and report
 
 def format_html_table(title, df):
@@ -63,8 +99,6 @@ def format_html_table(title, df):
         {html_table}
     </div>
     """
-
-
 
 
 ###################  Helper functionS to create pivots 
@@ -114,8 +148,6 @@ pivot_SPEC = pivot_by_demogs(mic_data, "ARS_SPEC", "COUNT_SPEC")
 pivot_AGE = pivot_by_demogs(mic_data, "Age_Distribution", "COUNT_AGE")
 
 
-
-
 ####### Combining HTML tables 
 #ADD HTML REPORT TO HTML TABLE
 
@@ -125,7 +157,7 @@ html_report = (
     <p style="text-align:center; font-style:italic; color:#566573;">Yearly MIC distribution</p>
     """
     + format_html_table("Ceftriaxone (CRO)", pivot_CRO)
-    + format_html_table("Cefuroxime (CFM)", pivot_CFM)
+    + format_html_table("Cefixime (CFM)", pivot_CFM)
     + format_html_table("Azithromycin (AZM)", pivot_AZM)
     + format_html_table("Gender Characteristics", pivot_SEX)
     + format_html_table("Site Distribution", pivot_SITE)
@@ -133,6 +165,22 @@ html_report = (
     + format_html_table("Specimen Distribution", pivot_SPEC)
     + format_html_table("Age Distribution (in years)", pivot_AGE)
 )
+
+
+
+# # === Generate SEX pivot ===
+# pivot_SEX = pivot_by_demogs(mic_data, count_col="COUNT_GEN")
+
+# # === Add SEX pivot to HTML report ===
+# html_report += format_html_table("Distribution by SEX", pivot_SEX)
+
+# === Display HTML Report ===
+try:
+    HTML(html_report)
+except NameError:
+    None
+
+
 
 ############## Saving to Excel
 
@@ -162,7 +210,7 @@ wb = load_workbook(output_path)
 
 for sheet_name, title in {
     "CRO_MIC": "Ceftriaxone MIC",
-    "CFM_MIC": "Cefuroxime MIC",
+    "CFM_MIC": "Cefixime MIC",
     "AZM_MIC": "Azithromycin MIC",
     "DEMOGS": "Demographics Summary"
     
@@ -194,6 +242,7 @@ def create_mic_summary(df, antibiotic_col, ):
         summary_df[f'(%)_{col}'] = (summary[col] / summary.sum(axis=1) * 100).round(2).values
     return summary_df
 
+
 ########## end helpers for summaries
 
 
@@ -213,20 +262,6 @@ with pd.ExcelWriter(excel_path, engine="openpyxl") as writer:
 
 
 ############# end of summary stats
-
-
-# # === Generate SEX pivot ===
-# pivot_SEX = pivot_by_demogs(mic_data, count_col="COUNT_GEN")
-
-
-# # === Add SEX pivot to HTML report ===
-# html_report += format_html_table("Distribution by SEX", pivot_SEX)
-
-# === Display HTML Report ===
-try:
-    HTML(html_report)
-except NameError:
-    print("HTML report generated")
 
 
 
@@ -269,12 +304,12 @@ def add_df_to_doc(doc, df, title):
 
 # Add pivot tables
 add_df_to_doc(doc, pivot_CRO.reset_index(), "Ceftriaxone (CRO) MIC Pivot")
-add_df_to_doc(doc, pivot_CFM.reset_index(), "Cefuroxime (CFM) MIC Pivot")
+add_df_to_doc(doc, pivot_CFM.reset_index(), "Cefixime (CFM) MIC Pivot")
 add_df_to_doc(doc, pivot_AZM.reset_index(), "Azithromycin (AZM) MIC Pivot")
 
 # Add MIC summary tables
 add_df_to_doc(doc, mic_creep_CRO, "Ceftriaxone MIC Summary")
-add_df_to_doc(doc, mic_creep_CFM, "Cefuroxime MIC Summary")
+add_df_to_doc(doc, mic_creep_CFM, "Cefixime MIC Summary")
 add_df_to_doc(doc, mic_creep_AZM, "Azithromycin MIC Summary")
 
 # Add Demographic tables
@@ -285,9 +320,204 @@ add_df_to_doc(doc, pivot_DEPT.reset_index(), "Clinical Service")
 add_df_to_doc(doc, pivot_SPEC.reset_index(), "Specimen Distribution")
 add_df_to_doc(doc, pivot_AGE.reset_index(), "Age Distribution (in years)")
 
+
+import matplotlib.pyplot as plt
+
+plt.figure(figsize=(8, 5))
+plt.scatter(mic_data['year_only'], mic_data['CRO_NM'], alpha=0.6)
+plt.title("MIC Creep Trend for Neisseria gonorrhoeae - Ceftriaxone (CRO)")
+plt.xlabel("Year")
+plt.ylabel("MIC Value (µg/mL)")
+plt.tight_layout()
+plt.savefig("mic_plot.png")
+
+
+import matplotlib.pyplot as plt
+
+
+
 # Save Word file
 word_output_path = "D:/R PROJECTS/mic_creep_report.docx"
 
 doc.save(word_output_path)
 
 
+
+
+
+
+
+
+
+```
+
+
+
+```{r mic_scatterplot, echo=FALSE, message=FALSE, warning=FALSE}
+
+################ TRY GGPLOT 
+library(ggplot2)
+library(dplyr)
+library(readxl)
+library(tidyr)
+library(lubridate)
+
+
+
+# # Load your data
+# mic_data <- read_excel("D:/R PROJECTS/Cleaned_ngo.xlsx")
+# 
+# # Prepare data
+# mic_data$SPEC_DATE <- as.Date(mic_data$SPEC_DATE)
+# mic_data$year_only <- format(mic_data$SPEC_DATE, "%Y")
+
+
+# Load your data
+mic_data <- read_excel("D:/R PROJECTS/Cleaned_ngo.xlsx")
+
+# Convert SPEC_DATE to Date safely (invalid dates become NA)
+mic_data$SPEC_DATE <- as.Date(mic_data$SPEC_DATE, tryFormats = c("%Y-%m-%d", "%d/%m/%Y"))
+
+# Extract year from ACCESSION_NO safely
+extract_year <- function(acc_no) {
+  if (!is.na(acc_no) && nchar(acc_no) >= 2) {
+    first_two <- substr(acc_no, 1, 2)
+    if (grepl("^[0-9]{2}$", first_two)) {
+      return(as.numeric(paste0("20", first_two)))
+    }
+  }
+  return(NA)
+}
+
+mic_data$year_from_accession <- sapply(mic_data$ACCESSION_NO, extract_year)
+
+# If SPEC_DATE exists, use its year; otherwise use year_from_accession
+mic_data$year_only <- as.integer(ifelse(!is.na(mic_data$SPEC_DATE),
+                             year(mic_data$SPEC_DATE),
+                             mic_data$year_from_accession))
+# Remove rows with NA year
+mic_data <- mic_data[!is.na(mic_data$year_only), ]
+
+# Optional: create a January 1 date for that year
+mic_data$date <- as.Date(paste0(mic_data$year_only, "-01-01"))
+
+
+# extact value of CRO_NM (matches exact floating point numbers)
+mic_data <- mic_data %>%
+  mutate(
+    CRO_NM = as.numeric(CRO_NM),  # Convert to numeric first but not working!!
+    CRO_NM = ifelse(!is.na(CRO_NM) & abs(CRO_NM - 0.96) < 1e-3, 0.125, CRO_NM)
+  )
+
+
+
+# antibiotics <- mic_data %>%
+#   select(year_only, CRO_NM)
+
+######### do not include empty years
+antibiotics <- mic_data %>%
+  filter(!is.na(year_only) & year_only != "") %>%
+  select(year_only, CRO_NM)
+
+
+########### Define cutoff values
+cutoffs <- data.frame(
+  Antibiotic = c("CRO_NM", "CFM_NM", "AZM_NM"),
+  cutoff = c(0.25, 1.0, 1.0)
+)
+
+############# cut off per antibiotic
+# cutoff_cro <- data.frame(
+#   Antibiotic = c("CRO_NM"),
+#   cutoff = c(0.25)
+# )
+# 
+# 
+# cutoff_cfm <- data.frame(
+#   Antibiotic = c("CFM_NM"),
+#   cutoff = c(1.0)
+# )
+# 
+# cutoff_azm <- data.frame(
+#   Antibiotic = c("AZM_NM"),
+#   cutoff = c(1.0)
+# )
+
+########################### defining the values here
+mic_data$year_only <- as.integer(mic_data$year_only)  ###just to be safe
+
+mic_long <- mic_data %>%
+  pivot_longer(
+    cols = c(CRO_NM, CFM_NM, AZM_NM),  # include all antibiotics here
+    names_to = "Antibiotic",
+    values_to = "MIC_Value"
+  ) %>%
+  # mutate(
+  #   MIC_Value_clean = as.numeric(gsub("[^0-9\\.]", "", MIC_Value)) 
+  # )
+mutate(
+  MIC_Value_clean = case_when(
+    grepl("^<", MIC_Value) ~ as.numeric(sub("<", "", MIC_Value)) / 2,  # take half for "<"
+    grepl("^>", MIC_Value) ~ as.numeric(sub(">", "", MIC_Value)) * 2,  # take double for ">"
+    TRUE ~ as.numeric(MIC_Value)
+  ),
+  year_only = as.integer(year_only)
+)
+
+############################# plot of CRO_NM
+
+
+# Updated plotting function with integer x-axis
+make_plot <- function(abx_code, abx_name) {
+  abx_cutoff <- filter(cutoffs, Antibiotic == abx_code)
+  ggplot(filter(mic_long, Antibiotic == abx_code),
+         aes(x = year_only, y = MIC_Value_clean, color = Antibiotic)) +
+    geom_jitter(width = 0.2, alpha = 0.6, size = 2) +
+    scale_color_manual(
+      values = c(
+        "CRO_NM" = "#1f77b4",  # blue
+        "CFM_NM" = "#2ca02c",  # green
+        "AZM_NM" = "#d62728"   # red
+      ) 
+    ) +
+    scale_x_continuous(
+      breaks = function(x) seq(floor(min(x)), ceiling(max(x)), by = 1)
+    ) +
+    geom_hline(
+      data = abx_cutoff,
+      aes(yintercept = cutoff, color = Antibiotic),
+      linetype = "longdash", linewidth = 0.3  # Changed from size to linewidth
+    ) +
+    geom_text(
+      data = abx_cutoff,
+      aes(x = Inf, y = cutoff,
+          label = paste("Cutoff =", cutoff, "µg/mL"),
+          color = Antibiotic),
+      hjust = 1.1, vjust = -0.5, size = 3, show.legend = FALSE
+    ) +
+    labs(
+      title = expression(paste("MIC trend for ", italic("Neisseria gonorrhoeae")," (n=564)")),
+      subtitle = paste(abx_name),
+      x = "Year",
+      y = "MIC Value (µg/mL)",
+      color = "Antibiotic"
+    ) +
+    theme_minimal(base_size = 13) 
+    # theme(axis.text.x = element_text(angle = 45, hjust = 1))  ### angling a little bit
+}
+
+
+
+cro_plot <- make_plot("CRO_NM", "Ceftriaxone (CRO)")
+cfm_plot <- make_plot("CFM_NM", "Cefixime (CFM)")
+azm_plot <- make_plot("AZM_NM", "Azithromycin (AZM)")
+
+ggsave("mic_cro_plot.png", cro_plot, width = 8, height = 5, dpi = 300)
+ggsave("mic_cfm_plot.png", cfm_plot, width = 8, height = 5, dpi = 300)
+ggsave("mic_azm_plot.png", azm_plot, width = 8, height = 5, dpi = 300)
+
+cro_plot
+cfm_plot
+azm_plot
+
+```
